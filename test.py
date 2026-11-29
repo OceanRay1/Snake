@@ -18,4 +18,4 @@ def test(board_size, trials, agent):
 
 test(4, 10000, safe_random_agent)
 test(4, 10000, dfs_agent)
-
+test(4, 10000, bfs_agent)

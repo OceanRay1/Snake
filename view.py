@@ -15,7 +15,8 @@ from algo import *
 
 AGENTS = {
     'Safe random': safe_random_agent,
-    'DFS': dfs_agent
+    'DFS': dfs_agent,
+    'BFS': bfs_agent
 }
 
 LOCK = threading.Lock()

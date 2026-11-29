@@ -22,8 +22,10 @@ class Snake():
         self.size = 1
         self.head = head
         self.past = deque([head])
+        self.direction = None
     
     def move(self, direction):
+        self.direction = direction
         dx, dy = DIRECTIONS[direction]
         self.head = (self.head[0] + dx, self.head[1] + dy)
 
@@ -38,6 +40,7 @@ class Env():
         self.fruitstate = False
         self.fruitlocation = None
         self.gamewon = False
+        self.stepsincefruit = 0
 
     def setup(self):
         #board setup
@@ -98,8 +101,15 @@ class Env():
     def play(self, agent):
         self.setup()
         while self.gamestate:
+            if self.stepsincefruit > (self.rad * self.rad):
+                return {
+                    'steps': self.count,
+                    'score': self.gamesnake.size,
+                    'won': False
+                }
             action = agent(self)
             self.step(action)
+            self.stepsincefruit +=1
         return {
             'steps': self.count,
             'score': self.gamesnake.size,
@@ -112,6 +122,7 @@ class Env():
         while self.board[fx][fy] == 1:
             fx, fy = randint(0, self.rad - 1), randint(0, self.rad - 1)
 
+        self.stepsincefruit = 0
         self.fruitlocation = (fx, fy)
         self.board[fx][fy] = 2
 
