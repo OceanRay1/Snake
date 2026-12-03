@@ -4,19 +4,30 @@ web_viewer.py - visualize snake.py
 run python web_viewer.py
 starts a small local server (standard library only) and opens a web page that shows the game live.
 """
-
-import json
+from pathlib import Path
 import sys
+import json
 import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from snake import *
-from algo import *
+
+
+#import game & agents
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from src.game.snake import *
+from src.algo.safe_random import safe_random_agent
+from src.algo.dfs import dfs_agent
+from src.algo.bfs import bfs_agent
+from src.algo.greedy import greedy_agent
+from src.algo.astar import astar_agent
 
 AGENTS = {
     'Safe random': safe_random_agent,
     'DFS': dfs_agent,
-    'BFS': bfs_agent
+    'BFS': bfs_agent,
+    'Greedy': greedy_agent,
+    'A*': astar_agent
 }
 
 LOCK = threading.Lock()
