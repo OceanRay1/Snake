@@ -41,6 +41,7 @@ class Env():
         self.fruitlocation = None
         self.gamewon = False
         self.stepsincefruit = 0
+        self.hamil_path = False
 
     def setup(self):
         #board setup

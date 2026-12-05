@@ -21,13 +21,15 @@ from src.algo.dfs import dfs_agent
 from src.algo.bfs import bfs_agent
 from src.algo.greedy import greedy_agent
 from src.algo.astar import astar_agent
+from src.algo.hamiltonian import hamiltonian_agent
 
 AGENTS = {
     'Safe random': safe_random_agent,
     'DFS': dfs_agent,
     'BFS': bfs_agent,
     'Greedy': greedy_agent,
-    'A*': astar_agent
+    'A*': astar_agent,
+    'Hamiltonian': hamiltonian_agent
 }
 
 LOCK = threading.Lock()

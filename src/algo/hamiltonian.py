@@ -7,34 +7,49 @@ from src.game.snake import *
 #safe random fallback
 from src.algo.safe_random import safe_random_agent
 
-#TODO: agent using cycles
- 
-def hamiltonian_agent(env):
-    pass 
+#path global so 1-time compute per board 
+hamil_path = None
 
+#agent that uses hamiltonian path (if exists) to guarantee win
+def hamiltonian_agent(env):
+    global hamil_path
+    #1 time comman to see if hamiltonian path
+    if not env.hamil_path:
+
+        hamil_path = find_hamil(env)
+
+        #if hamiltonian path doesn't exist
+        if not hamil_path:
+            return None
+        
+        env.hamil_path = True
+    
+    first_move = hamil_path[0]
+    hamil_path.append(hamil_path.pop(0))
+    return first_move
 
 #finds hamiltonian cycle in env and returns path 
 #better approach w/recursion that should work on even grids
-def find_cycle_2(env):
+def find_hamil(env):
     hx, hy = env.gamesnake.head
     path = []
     explored = {(hx, hy)}
 
     def backtrack(cx, cy):
         #see if cycle complete
-        if len(path) == (env.rad ** 2) - 1:
+        if len(path) == (env.rad ** 2) - len(env.gamesnake.past):
             for direction, (dx, dy) in DIRECTIONS.items():
                 if (cx + dx, cy + dy) == (hx, hy):
                     path.append(direction)
                     return True
                 
-                #all squared reach but start/end non-adj
-                return False
+            #all squared reach but start/end non-adj
+            return False
 
         for direction, (dx, dy) in DIRECTIONS.items():
             nx, ny = (cx + dx, cy + dy)
 
-            if 0 <= nx < env.rad and 0 <= ny < env.rad and (nx, ny) not in explored:
+            if 0 <= nx < env.rad and 0 <= ny < env.rad and (nx, ny) not in explored and (nx, ny) not in env.gamesnake.past:
 
                 #add to explored & path
                 explored.add((nx, ny))
@@ -49,8 +64,10 @@ def find_cycle_2(env):
         
         return False
 
+    #return final path of complete hamiltonian cycle
     if backtrack(hx, hy):
         return path 
+
     return None
 
 #finds hamiltonian cycle in env and returns path 
@@ -90,28 +107,3 @@ def next_move_in_cycle(env, current_position):
         return next_moves
     else:
         return None
-
-def test_cycle(board_size, trials, cycle_finder):
-    wins = 0
-    for i in range(trials):
-        env = Env(rad=board_size)
-        env.setup()
-        if cycle_finder(env):
-            wins += 1
-
-    losses = trials - wins
-    win_percent = round((wins / trials * 100), 2)
-    lose_percent = 100 - win_percent
-
-    print(f"Win %: {win_percent}, Loss % {lose_percent}")
-
-#basic test cases
-game = Env(4)
-game.setup()
-print(next_move_in_cycle(game, game.gamesnake.head))
-print(find_cycle(game))
-print("-----------")
-print(find_cycle_2(game))
-print("-----------")
-test_cycle(8, 300, find_cycle)
-test_cycle(8, 300, find_cycle_2)
