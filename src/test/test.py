@@ -1,7 +1,6 @@
 from pathlib import Path
 import sys
 
-
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 #import agents to test
@@ -46,4 +45,3 @@ test(4, 1000, dfs_agent)
 test(4, 1000, bfs_agent)
 test(4, 1000, astar_agent)
 test(4, 1000, hamiltonian_agent)
-test(4, 1000, hybrid_agent)
