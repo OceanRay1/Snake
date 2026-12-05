@@ -134,22 +134,34 @@ class PlaywrightIO:
         from playwright.sync_api import sync_playwright
         self.pw = sync_playwright().start()
         self.browser = self.pw.chromium.launch(headless=False)
-        self.page = self.browser.new_page(viewport={'width': 1100, 'height': 900})
+        self.page = self.browser.new_page(viewport={'width': 1200, 'height': 950})
         self.page.goto(url)
         self.cdp = self.page.context.new_cdp_session(self.page)
 
-    def locate(self, box=None):
-        """find the board canvas (largest canvas on the page) unless a box x,y,w,h was given"""
+    def locate(self, box=None, rows=None, cols=None):
+        """find the board. with --box the position is given. otherwise take a screenshot of the whole page and
+        look for the light-green tiled playfield by color (works whatever the page is built from)."""
         if box:
             self.box = dict(zip(('x', 'y', 'width', 'height'), box))
             return
-        boxes = self.page.evaluate("""() => [...document.querySelectorAll('canvas')].map(c => {
-            const r = c.getBoundingClientRect();
-            return {x: r.x + scrollX, y: r.y + scrollY, width: r.width, height: r.height}; })""")
-        boxes = [b for b in boxes if b['width'] > 100 and b['height'] > 100]
-        if not boxes:
-            raise SystemExit('could not find the board canvas. pass --box x,y,w,h (pixels of the green board on screen)')
-        self.box = max(boxes, key=lambda b: b['width'] * b['height'])
+        info = self.page.evaluate("() => ({w: innerWidth, h: innerHeight, sx: scrollX, sy: scrollY})")
+        res = self.cdp.send('Page.captureScreenshot', {'format': 'png', 'fromSurface': True})
+        img = Image.open(io.BytesIO(base64.b64decode(res['data']))).convert('RGB')
+        img.save('page_raw.png')
+        f = Vision.find_field(img)
+        if not f:
+            raise SystemExit('could not find the green board on the page (saved page_raw.png - is the game visible and '
+                             'not covered by a pop-up?). you can also pass --box x,y,w,h')
+        k = img.width / info['w']                      #screenshot pixels per css pixel
+        l, t, r, b = f
+        self.box = {'x': l / k + info['sx'], 'y': t / k + info['sy'], 'width': (r - l) / k, 'height': (b - t) / k}
+        print(f'board found: {self.box["width"]:.0f}x{self.box["height"]:.0f} px at ({self.box["x"]:.0f}, {self.box["y"]:.0f})')
+        if rows and cols:
+            cw, ch = self.box['width'] / cols, self.box['height'] / rows
+            print(f'cells are {cw:.1f}x{ch:.1f} px')
+            if abs(cw - ch) > 0.08 * max(cw, ch):
+                print('warning: cells are not square - is --map the same map that is selected on the page, '
+                      'and is the whole board visible (not cut off by the window)?')
 
     def fit_to_field(self, rows, cols):
         """shrink the capture box to the tiled playfield (drops any border around it)"""
@@ -366,9 +378,7 @@ def main():
     try:
         input('\nIn the browser: click Play, then the gear icon -> pick PORTAL mode, the map you passed in --map, and the speed.\n'
               'Wait until the board shows the snake and 2 fruits, then press Enter here, and do not touch the browser... ')
-        io_.locate([float(v) for v in args.box.split(',')] if args.box else None)
-        if not args.box:
-            io_.fit_to_field(rows, cols)
+        io_.locate([float(v) for v in args.box.split(',')] if args.box else None, rows, cols)
         vision = Vision(rows, cols)
 
         if args.calibrate:
