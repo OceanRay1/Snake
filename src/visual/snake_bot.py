@@ -20,6 +20,7 @@ use Normal or Slow game speed at first. Fast (89 ms/tick) leaves very little tim
 from pathlib import Path
 import sys
 import io
+import base64
 import time
 import argparse
 from collections import deque
@@ -30,7 +31,8 @@ from src.game.snake import *
 from src.game.portal import *
 from src.algo.portal_astar import astar_portal_agent, direction_to
 
-URL = 'https://www.google.com/fbx?fbx=snake_arcade'
+#the plain /fbx?fbx=snake_arcade page has no settings gear (no way to pick Portal mode), so use the normal search result
+URL = 'https://www.google.com/search?q=snake+game'
 
 #(rows, cols)
 MAPS = {'standard': (15, 17), 'small': (9, 10), 'large': (21, 24)}
@@ -65,6 +67,22 @@ def classify(px):
 class Vision:
     def __init__(self, rows, cols):
         self.rows, self.cols = rows, cols
+
+    @staticmethod
+    def find_field(img, stride=2):
+        """the canvas can include a border around the board. the playfield is the area covered by the
+        light-green tiles, so return its bounding box (left, top, right, bottom) in image pixels."""
+        w, h = img.size
+        px = img.load()
+        l, t, r, b = w, h, -1, -1
+        for y in range(0, h, stride):
+            for x in range(0, w, stride):
+                if classify(px[x, y]) == 'bg':
+                    l, r = min(l, x), max(r, x)
+                    t, b = min(t, y), max(b, y)
+        if r < 0:
+            return None
+        return (l, t, min(w, r + stride), min(h, b + stride))
 
     def parse(self, img):
         """returns ({cell: blue_samples}, [fruit cells])"""
@@ -112,12 +130,13 @@ class PlaywrightIO:
         self.pw = self.browser = self.page = None
         self.box = None
 
-    def open(self):
+    def open(self, url=URL):
         from playwright.sync_api import sync_playwright
         self.pw = sync_playwright().start()
         self.browser = self.pw.chromium.launch(headless=False)
         self.page = self.browser.new_page(viewport={'width': 1100, 'height': 900})
-        self.page.goto(URL)
+        self.page.goto(url)
+        self.cdp = self.page.context.new_cdp_session(self.page)
 
     def locate(self, box=None):
         """find the board canvas (largest canvas on the page) unless a box x,y,w,h was given"""
@@ -125,15 +144,37 @@ class PlaywrightIO:
             self.box = dict(zip(('x', 'y', 'width', 'height'), box))
             return
         boxes = self.page.evaluate("""() => [...document.querySelectorAll('canvas')].map(c => {
-            const r = c.getBoundingClientRect(); return {x: r.x, y: r.y, width: r.width, height: r.height}; })""")
+            const r = c.getBoundingClientRect();
+            return {x: r.x + scrollX, y: r.y + scrollY, width: r.width, height: r.height}; })""")
         boxes = [b for b in boxes if b['width'] > 100 and b['height'] > 100]
         if not boxes:
             raise SystemExit('could not find the board canvas. pass --box x,y,w,h (pixels of the green board on screen)')
         self.box = max(boxes, key=lambda b: b['width'] * b['height'])
 
+    def fit_to_field(self, rows, cols):
+        """shrink the capture box to the tiled playfield (drops any border around it)"""
+        img = self.grab()
+        f = Vision.find_field(img)
+        if not f:
+            print('warning: could not find the green tiles, using the whole canvas')
+            return
+        sx, sy = img.width / self.box['width'], img.height / self.box['height']
+        l, t, r, b = f
+        self.box = {'x': self.box['x'] + l / sx, 'y': self.box['y'] + t / sy,
+                    'width': (r - l) / sx, 'height': (b - t) / sy}
+        cw, ch = self.box['width'] / cols, self.box['height'] / rows
+        print(f'playfield found: {self.box["width"]:.0f}x{self.box["height"]:.0f} px, cells {cw:.1f}x{ch:.1f} px')
+        if abs(cw - ch) > 0.08 * max(cw, ch):
+            print('warning: cells are not square - is --map the same map that is selected on the page?')
+
     def grab(self):
-        png = self.page.screenshot(clip=self.box, type='png')
-        return Image.open(io.BytesIO(png)).convert('RGB')
+        #talk to chrome's devtools directly: playwright's own page.screenshot() can pull the window to the
+        #front on every call, which makes the browser and terminal fight for focus (flickering windows)
+        b = self.box
+        res = self.cdp.send('Page.captureScreenshot', {
+            'format': 'png', 'fromSurface': True,
+            'clip': {'x': b['x'], 'y': b['y'], 'width': b['width'], 'height': b['height'], 'scale': 1}})
+        return Image.open(io.BytesIO(base64.b64decode(res['data']))).convert('RGB')
 
     def press(self, direction):
         self.page.keyboard.press(KEYS[direction])
@@ -316,15 +357,18 @@ def main():
     ap.add_argument('--box', help='board position in pixels, x,y,w,h (only if the canvas is not found automatically)')
     ap.add_argument('--calibrate', action='store_true', help='save a picture showing what the bot sees, then exit')
     ap.add_argument('--seconds', type=float, help='stop after this many seconds')
+    ap.add_argument('--url', default=URL, help='page to open (default: google search for "snake game")')
     args = ap.parse_args()
     rows, cols = MAPS[args.map]
 
     io_ = PlaywrightIO()
-    io_.open()
+    io_.open(args.url)
     try:
-        input('\nIn the browser: pick PORTAL mode and the map you passed in --map (and the speed).\n'
-              'Wait until the board shows the snake and fruits, then press Enter here... ')
+        input('\nIn the browser: click Play, then the gear icon -> pick PORTAL mode, the map you passed in --map, and the speed.\n'
+              'Wait until the board shows the snake and 2 fruits, then press Enter here, and do not touch the browser... ')
         io_.locate([float(v) for v in args.box.split(',')] if args.box else None)
+        if not args.box:
+            io_.fit_to_field(rows, cols)
         vision = Vision(rows, cols)
 
         if args.calibrate:
