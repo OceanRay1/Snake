@@ -286,7 +286,7 @@ PAGE = r"""<!DOCTYPE html>
 <body>
 <main class="app">
   <header>
-    <h1>Snake</h1>
+    <h1>Snaking Ground</h1>
     <div class="scores">
       <div class="chip"><span>Score</span><b id="score">3</b></div>
       <div class="chip"><span>Time</span><b id="timer">0:00.0</b></div>
