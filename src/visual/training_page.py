@@ -1,8 +1,10 @@
 """
-web_viewer.py - visualize snake.py
+training_page.py - the live training page (and the local server for the whole site)
 
-run python web_viewer.py
-starts a small local server (standard library only) and opens a web page that shows the game live.
+run python training_page.py
+starts a small local server (standard library only) and opens the site.
+  /          the world record page (record_page.py)
+  /training  the live game viewer where the agents play
 Gamemodes: portal (default, Google snake portal rules) and classic (Env).
 """
 from pathlib import Path
@@ -62,12 +64,8 @@ GAME = {'env': None, 'last': 'right', 'gamemode': 'portal'}
 
 def new_game(size, gamemode='portal', map_name='standard'):
     if gamemode == 'portal':
-        if map_name in PORTAL_MAPS:
-            rows, cols = PORTAL_MAPS[map_name]
-            env = PortalEnv(rows=rows, cols=cols)
-        else:                                   # custom: square map from the grid size box
-            size = max(6, min(40, int(size)))
-            env = PortalEnv(rad=size)
+        rows, cols = PORTAL_MAPS.get(map_name, PORTAL_MAPS['standard'])   # the three real game sizes
+        env = PortalEnv(rows=rows, cols=cols)
         print(f'[portal] {env.rows} rows x {env.cols} cols')
     else:
         gamemode = 'classic'
@@ -157,13 +155,13 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         url = urlparse(self.path)
-        if url.path in ('/', '/index.html'):
+        if url.path in ('/', '/index.html', '/record'):
+            self.send(200, RECORD_PAGE, 'text/html; charset=utf-8')
+        elif url.path == '/training':
             self.send(200, PAGE, 'text/html; charset=utf-8')
         elif url.path == '/api/agents':
             mode = parse_qs(url.query).get('mode', ['classic'])[0]
             self.send_json({'agents': list(agents_for(mode))})
-        elif url.path == '/record':
-            self.send(200, RECORD_PAGE, 'text/html; charset=utf-8')
         elif url.path.startswith('/assets/'):
             f = (ASSETS / url.path[len('/assets/'):]).resolve()
             if ASSETS.resolve() in f.parents and f.is_file():
@@ -218,6 +216,7 @@ PAGE = r"""<!DOCTYPE html>
   --accent: #6d9289;
   --accent-ink: #ffffff;
   --overlay: rgba(24, 23, 26, 0.55);
+  --veil: rgba(245, 243, 239, 0.5);
   color-scheme: light;
 }
 
@@ -240,6 +239,7 @@ PAGE = r"""<!DOCTYPE html>
     --accent: #84a59d;
     --accent-ink: #141316;
     --overlay: rgba(12, 11, 14, 0.72);
+    --veil: rgba(20, 19, 22, 0.7);
     color-scheme: dark;
   }
 }
@@ -251,15 +251,25 @@ PAGE = r"""<!DOCTYPE html>
   a.button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
   * { box-sizing: border-box; }
-  html, body { height: 100%; }
+  html, body { min-height: 100%; }
   body {
-    margin: 0; background: var(--page); color: var(--ink);
+    margin: 0; color: var(--ink); background: transparent;
     font-family: "Trebuchet MS", "Segoe UI", system-ui, -apple-system, sans-serif;
     display: flex; justify-content: center; padding: 16px;
   }
-  .app { width: 100%; max-width: 760px; display: flex; flex-direction: column; gap: 14px; }
-  header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-  h1 { margin: 0; font-size: 1.6rem; }
+  .bg-video {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; z-index: 0; pointer-events: none;
+  }
+  .bg-veil {
+    position: fixed; inset: 0; background: var(--veil);
+    z-index: 1; pointer-events: none;
+  }
+  .app {
+    position: relative; z-index: 2;
+    width: 100%; max-width: 760px; display: flex; flex-direction: column; gap: 14px;
+  }
+
   .scores { display: flex; gap: 10px; flex-wrap: wrap; }
   .chip {
     background: var(--panel); border: 1px solid var(--line); border-radius: 999px;
@@ -300,15 +310,53 @@ PAGE = r"""<!DOCTYPE html>
   .field.check input { width: auto; }
   .status { font-size: 0.85rem; color: var(--ink-soft); flex: 1 1 100%; margin: 0; }
   .status code { font-family: ui-monospace, Menlo, Consolas, monospace; color: var(--ink); }
+  option:disabled { color: var(--ink-soft); opacity: 0.5; font-style: italic; }
   .hint { font-size: 0.85rem; color: var(--ink-soft); margin: 0; }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 10px 14px;
+  }
+  .title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  h1 {
+    margin: 0;
+    font-size: 1.45rem;
+  }
+  a.button {
+    font: inherit;
+    font-size: 0.9rem;
+    border-radius: 10px;
+    padding: 7px 14px;
+    text-decoration: none;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-weight: 600;
+  }
 </style>
 </head>
 <body>
+<video class="bg-video" autoplay loop muted playsinline>
+  <source src="/assets/train_bg.mp4" type="video/mp4">
+</video>
+<div class="bg-veil"></div>
 <main class="app">
   <header>
     <div class="title-row">
   <h1>Snaking Ground</h1>
-  <a class="button" href="/record">World record run</a>
+  <a class="button" href="/">Back to world record</a>
 </div>
     <div class="scores">
       <div class="chip"><span>Score</span><b id="score">3</b></div>
@@ -338,10 +386,9 @@ PAGE = r"""<!DOCTYPE html>
     </label>
     <label class="field" id="map-field">Map
       <select id="map">
-        <option value="standard" selected>Standard 17×15</option>
-        <option value="small">Small 10×9</option>
-        <option value="large">Large 24×21</option>
-        <option value="custom">Custom (square)</option>
+        <option value="standard" selected>Standard (17×15)</option>
+        <option value="small">Small (10×9)</option>
+        <option value="large">Large (24×21)</option>
       </select>
     </label>
     <label class="field">Mode
@@ -358,11 +405,11 @@ PAGE = r"""<!DOCTYPE html>
     </label>
     <label class="field">Speed
       <select id="speed">
-        <option value="179.55">Slow (turtle)</option>
-        <option value="135" selected>Normal (snake)</option>
-        <option value="89.1">Fast (rabbit)</option>
-        <option value="35">Very fast</option>
-        <option value="12">Max</option>
+        <option value="179.55">Slow</option>
+        <option value="135" selected>Normal</option>
+        <option value="89.1">Fast</option>
+        <option value="35">Training: very fast</option>
+        <option value="12">Training: max</option>
       </select>
     </label>
     <label class="field check" id="auto-field"><input id="auto" type="checkbox" checked> Auto-restart</label>
@@ -420,9 +467,13 @@ PAGE = r"""<!DOCTYPE html>
     const r = await fetch('/api/agents?mode=' + gamemodeSel.value);
     const d = await r.json();
     agentsAvailable = d.agents.length > 0;
+    const chosen = agentSel.value;               // rebuilding the list used to reset this to the first agent
+    const LOCKED = ['Hamiltonian'];              // shown greyed out, can't be picked
+    const label = a => a === 'Hamiltonian' ? 'Hamiltonian (too much to calc)' : a;
     agentSel.innerHTML = agentsAvailable
-      ? d.agents.map(a => `<option>${a}</option>`).join('')
+      ? d.agents.map(a => `<option value="${a}"${LOCKED.includes(a) ? ' disabled' : ''}>${label(a)}</option>`).join('')
       : '<option value="" selected disabled>—</option>';
+    if (d.agents.includes(chosen) && !LOCKED.includes(chosen)) agentSel.value = chosen;
     agentSel.disabled = !agentsAvailable;
   }
 
@@ -443,7 +494,7 @@ PAGE = r"""<!DOCTYPE html>
 
   function syncFields() {
     $('map-field').style.display = portal() ? '' : 'none';
-    $('size-field').style.display = (!portal() || mapSel.value === 'custom') ? '' : 'none';
+    $('size-field').style.display = portal() ? 'none' : '';   // portal uses the three real map sizes; grid size is classic only
     $('agent-field').style.display = human() ? 'none' : '';
     $('auto-field').style.display = human() ? 'none' : '';
   }

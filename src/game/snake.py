@@ -55,10 +55,23 @@ class Env():
                 row_add.append(0)
             self.board.append(row_add)
 
-        #start snake head
-        sx, sy = self.gamesnake.head
-        self.board[sx][sy] = 1
+        #start snake with length 3 facing right (same as PortalEnv)
+        mid = self.rad // 2
+        base = 1 if self.rad >= 6 else 0
+        start = [(mid, base + i) for i in range(3)]  # tail ... head
 
+        self.gamesnake.head = start[-1]
+        self.gamesnake.past = deque(start)
+        self.gamesnake.size = 3
+        self.gamesnake.direction = 'right'
+
+        for x, y in start:
+            self.board[x][y] = 1
+
+        self.gamestate = True
+        self.gamewon = False
+        self.count = 0
+        self.stepsincefruit = 0
         self.fruit()
         self.fruitstate = True
 

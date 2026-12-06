@@ -1,5 +1,5 @@
 """
-record_page.py - the "bot vs world record" page for web_viewer.py
+record_page.py - the main "bot vs world record" page, served at / by training_page.py
 """
 
 RECORD_PAGE = r"""<!DOCTYPE html>
@@ -106,7 +106,7 @@ RECORD_PAGE = r"""<!DOCTYPE html>
 <main class="app">
   <div class="top">
     <span class="brand">Snaking Ground</span>
-    <a class="btn" href="/">Back to the game</a>
+    <a class="btn primary" href="/training">See the training</a>
   </div>
 
   <section class="hero">
@@ -137,7 +137,7 @@ RECORD_PAGE = r"""<!DOCTYPE html>
 
   <section class="panel" aria-label="Previous world record">
     <h2>Top 3 Runs Globally</h2>
-    <p> speedrun.com leaderboard (Portal Mode / 25 Apples / Normal Speed / Normal Size)
+    <p> speedrun.com leaderboard (Portal Mode / 25 Apples / Normal Speed & Size)
     </p>
     <img class="strip" id="strip" src="/assets/prev_record.png" alt="Portal mode leaderboard: first place 0m 24s 435ms">
     <div class="strip-missing" id="strip-missing">Add the leaderboard crop as <code>assets/prev_record.png</code>.</div>
