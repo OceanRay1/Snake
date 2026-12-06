@@ -133,10 +133,17 @@ class PortalEnv(Env):
             for (fx, fy) in self.fruits:
                 self.board[fx][fy] = 0
             self.fruits = {}
+            #the head slides into A (that cell becomes a body segment, like in the real game) and pops out at B.
+            #the body then follows through both cells. net effect: the snake grows by 1.
+            snake.past.append((x, y))
+            self.board[x][y] = 1
             snake.head = (bx, by)
             snake.past.append((bx, by))
-            snake.size += 1
             self.board[bx][by] = 1
+            snake.size += 1
+            while len(snake.past) > snake.size:
+                a, b = snake.past.popleft()
+                self.board[a][b] = 0
             self.just_teleported = True
 
             if snake.size >= self.rows * self.cols or not self.spawn_pair():

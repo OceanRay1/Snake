@@ -70,19 +70,50 @@ class Vision:
 
     @staticmethod
     def find_field(img, stride=2):
-        """the canvas can include a border around the board. the playfield is the area covered by the
-        light-green tiles, so return its bounding box (left, top, right, bottom) in image pixels."""
+        """the canvas can include a border around the board and the page has other stuff around it. the
+        playfield is the biggest solid block of light-green tiles, so return its bounding box
+        (left, top, right, bottom) in image pixels, ignoring stray green pixels elsewhere on the page."""
         w, h = img.size
         px = img.load()
-        l, t, r, b = w, h, -1, -1
-        for y in range(0, h, stride):
-            for x in range(0, w, stride):
+        xs, ys = list(range(0, w, stride)), list(range(0, h, stride))
+
+        def biggest_run(counts):
+            mx = max(counts)
+            if mx == 0:
+                return None
+            thr = 0.4 * mx
+            best, i = None, 0
+            while i < len(counts):
+                if counts[i] >= thr:
+                    j = i
+                    while j < len(counts) and counts[j] >= thr:
+                        j += 1
+                    if best is None or j - i > best[1] - best[0]:
+                        best = (i, j)
+                    i = j
+                else:
+                    i += 1
+            return best
+
+        rows = [0] * len(ys)
+        for yi, y in enumerate(ys):
+            n = 0
+            for x in xs:
                 if classify(px[x, y]) == 'bg':
-                    l, r = min(l, x), max(r, x)
-                    t, b = min(t, y), max(b, y)
-        if r < 0:
+                    n += 1
+            rows[yi] = n
+        ry = biggest_run(rows)
+        if not ry:
             return None
-        return (l, t, min(w, r + stride), min(h, b + stride))
+        cols = [0] * len(xs)                     #second pass: only look at the rows of the board
+        for y in ys[ry[0]:ry[1]]:
+            for xi, x in enumerate(xs):
+                if classify(px[x, y]) == 'bg':
+                    cols[xi] += 1
+        rx = biggest_run(cols)
+        if not rx:
+            return None
+        return (xs[rx[0]], ys[ry[0]], min(w, xs[rx[1] - 1] + stride), min(h, ys[ry[1] - 1] + stride))
 
     def parse(self, img):
         """returns ({cell: blue_samples}, [fruit cells])"""
@@ -389,6 +420,7 @@ def main():
             snake = sorted(c for c, n in blue.items() if n >= SNAKE_MIN)
             print(f'board image {img.size}, snake cells {len(snake)} (want 3 at the start), fruits {sorted(fruits)} (want 2)')
             print('look at calib_overlay.png: S = snake cells, F = fruit cells, grid should line up with the board')
+            input('Press Enter to close the browser... ')
             return
 
         Bot(io_, rows, cols).run(args.seconds)

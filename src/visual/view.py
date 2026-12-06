@@ -187,21 +187,49 @@ PAGE = r"""<!DOCTYPE html>
 <title>Snake</title>
 <style>
   :root {
-    --page: #eef2e6; --panel: #ffffff; --ink: #1d2a1f; --ink-soft: #55655a; --line: #d3dcc8;
-    --tile-a: #a9d751; --tile-b: #a2d149; --snake: #3a5bd9; --snake-dark: #2a43a8;
-    --dead: #8a8f9c; --dead-dark: #5c6170; --food: #e8483b; --leaf: #2f8f3e;
-    --accent: #3a5bd9; --accent-ink: #ffffff; --overlay: rgba(20, 32, 22, 0.62);
-    color-scheme: light;
+  /* Light Mode: Warm Alabaster + Sage Pop */
+  --page: #f5f3ef;
+  --panel: #ffffff;
+  --ink: #222124;
+  --ink-soft: #6b6870;
+  --line: #e2dfd9;
+  --tile-a: #ebe8e2;
+  --tile-b: #e2dfd8;
+  --snake: #6d9289;
+  --snake-dark: #52736b;
+  --dead: #9c99a1;
+  --dead-dark: #74717a;
+  --food: #d96b52;
+  --leaf: #5e8279;
+  --accent: #6d9289;
+  --accent-ink: #ffffff;
+  --overlay: rgba(24, 23, 26, 0.55);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    /* Dark Mode: Matte Charcoal + Sage Pop */
+    --page: #141316;
+    --panel: #1b1a1e;
+    --ink: #f4f1de;
+    --ink-soft: #9e9b95;
+    --line: #2c2b30;
+    --tile-a: #242327;
+    --tile-b: #1d1c20;
+    --snake: #84a59d;
+    --snake-dark: #63827a;
+    --dead: #6e6c73;
+    --dead-dark: #4e4d52;
+    --food: #e07a5f;
+    --leaf: #73948c;
+    --accent: #84a59d;
+    --accent-ink: #141316;
+    --overlay: rgba(12, 11, 14, 0.72);
+    color-scheme: dark;
   }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --page: #121a14; --panel: #1b261d; --ink: #e9f0e2; --ink-soft: #9fb1a2; --line: #2c3b2f;
-      --tile-a: #4c7a2b; --tile-b: #467326; --snake: #7e9bff; --snake-dark: #5a78e6;
-      --dead: #6d7380; --dead-dark: #4a4f5c; --food: #ff6a5c; --leaf: #6fcf7f;
-      --accent: #7e9bff; --accent-ink: #0f1630; --overlay: rgba(6, 12, 8, 0.7);
-      color-scheme: dark;
-    }
-  }
+}
+
   * { box-sizing: border-box; }
   html, body { height: 100%; }
   body {
@@ -262,7 +290,7 @@ PAGE = r"""<!DOCTYPE html>
     <div class="scores">
       <div class="chip"><span>Score</span><b id="score">3</b></div>
       <div class="chip"><span>Time</span><b id="timer">0:00.0</b></div>
-      <div class="chip"><span>Steps</span><b id="steps">0</b></div>
+      <div class="chip"><span>Squares Traveled</span><b id="steps">0</b></div>
       <div class="chip"><span>Best</span><b id="best">0</b></div>
     </div>
   </header>
@@ -319,7 +347,6 @@ PAGE = r"""<!DOCTYPE html>
     <button id="pause">Pause</button>
     <p class="status" id="status" aria-live="polite"></p>
   </section>
-  <p class="hint">Game logic runs in your snake.py. In “I play” mode use arrow keys or WASD (or swipe); up to two turns are buffered per tick. Space pauses, R restarts. Portal mode: eat a fruit and your head pops out of its twin. Right as you enter, a buffered turn (even a 180°) decides the exit direction.</p>
 </main>
 
 <script>

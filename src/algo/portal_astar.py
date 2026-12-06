@@ -2,12 +2,13 @@
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from src.game.portal import *
+from src.game.snake import *
 
 #priority queue for astar
 import heapq
 from collections import deque
 
+#a* agent for portal mode
 def manhattan(a, b):
     return abs(a[0] - b[0]) + abs(a[1] - b[1])
 
@@ -94,7 +95,7 @@ def astar_portal_agent(env, tail_margin=0, safe_exit=False, allow_reverse=True):
     def pick(require_exit):
         for k, goal, twin, path in options:
             #body after we eat: old body minus the tail cells that moved, plus the path we walked
-            blocked = set(body[max(0, k - 1):]) | set(path[:-1])
+            blocked = set(body[k:]) | set(path)          #the walked path incl. the eaten fruit's cell stays body
             free_cells = env.rows * env.cols - len(blocked)
             need = min(snake.size + 1, free_cells)
             if flood_area(env, twin, blocked) < need:
