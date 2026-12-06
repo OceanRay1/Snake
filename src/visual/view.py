@@ -13,6 +13,10 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
+#record page
+from record_page import RECORD_PAGE
+import mimetypes
+
 #import game & agents
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
@@ -51,6 +55,7 @@ PORTAL_MAPS = {
     'large': (21, 24),
 }
 
+ASSETS = Path(__file__).resolve().parent / 'assets'
 LOCK = threading.Lock()
 GAME = {'env': None, 'last': 'right', 'gamemode': 'portal'}
 
@@ -157,6 +162,15 @@ class Handler(BaseHTTPRequestHandler):
         elif url.path == '/api/agents':
             mode = parse_qs(url.query).get('mode', ['classic'])[0]
             self.send_json({'agents': list(agents_for(mode))})
+        elif url.path == '/record':
+            self.send(200, RECORD_PAGE, 'text/html; charset=utf-8')
+        elif url.path.startswith('/assets/'):
+            f = (ASSETS / url.path[len('/assets/'):]).resolve()
+            if ASSETS.resolve() in f.parents and f.is_file():
+                ctype = mimetypes.guess_type(f.name)[0] or 'application/octet-stream'
+                self.send(200, f.read_bytes(), ctype)
+            else:
+                self.send(404, 'Not found', 'text/plain')
         else:
             self.send(404, 'Not found', 'text/plain')
 
@@ -229,6 +243,12 @@ PAGE = r"""<!DOCTYPE html>
     color-scheme: dark;
   }
 }
+    .title-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  a.button {
+    font: inherit; border-radius: 10px; padding: 8px 16px; text-decoration: none;
+    background: var(--accent); color: var(--accent-ink); font-weight: 600;
+  }
+  a.button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
   * { box-sizing: border-box; }
   html, body { height: 100%; }
@@ -286,7 +306,10 @@ PAGE = r"""<!DOCTYPE html>
 <body>
 <main class="app">
   <header>
-    <h1>Snaking Ground</h1>
+    <div class="title-row">
+  <h1>Snaking Ground</h1>
+  <a class="button" href="/record">World record run</a>
+</div>
     <div class="scores">
       <div class="chip"><span>Score</span><b id="score">3</b></div>
       <div class="chip"><span>Time</span><b id="timer">0:00.0</b></div>
