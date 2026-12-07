@@ -1,8 +1,8 @@
 (function () {
   const RECORD = {
-    botTime: '0m 25s 722ms',
+    botTime: '0m 22s 680ms',
     oldTime: '0m 24s 435ms',
-    margin: '+1.287s',
+    margin: '-1.755s',
     apples: '25',
     caption: 'Standard Puddling Mod shows when 25 apples hit (under 25 @ top-middle of screen)',
     video: '/assets/wr_run.mp4',
