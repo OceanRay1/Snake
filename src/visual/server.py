@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 import sys
 import json
@@ -5,8 +6,8 @@ import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
-
 import mimetypes
+
 mimetypes.add_type('text/javascript', '.js')
 mimetypes.add_type('video/mp4', '.mp4')
 
@@ -200,20 +201,30 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
-    server = None
-    for p in range(port, port + 10):
-        try:
-            server = ThreadingHTTPServer(('127.0.0.1', p), Handler)
-            port = p
-            break
-        except OSError:
-            continue
-    if server is None:
-        raise SystemExit(f'No free port found starting at {port}.')
-    url = f'http://127.0.0.1:{port}'
-    print(f'Snake viewer running at {url}  (Ctrl+C to stop)')
-    threading.Timer(0.6, lambda: webbrowser.open(url)).start()
+    env_port = os.environ.get('PORT')
+    if env_port:
+        host = '0.0.0.0'
+        port = int(env_port)
+        server = ThreadingHTTPServer((host, port), Handler)
+        print(f'Snake viewer listening on {host}:{port}')
+    else:
+        host = '127.0.0.1'
+        start_port = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
+        server = None
+        port = start_port
+        for p in range(start_port, start_port + 10):
+            try:
+                server = ThreadingHTTPServer((host, p), Handler)
+                port = p
+                break
+            except OSError:
+                continue
+        if server is None:
+            raise SystemExit(f'No free port found starting at {start_port}.')
+        url = f'http://{host}:{port}'
+        print(f'Snake viewer running at {url}  (Ctrl+C to stop)')
+        threading.Timer(0.6, lambda: webbrowser.open(url)).start()
+
     try:
         server.serve_forever()
     except KeyboardInterrupt:
