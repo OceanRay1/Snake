@@ -53,12 +53,6 @@ HERE = Path(__file__).resolve().parent
 WEB = HERE / 'web'          # html / css / js
 ASSETS = HERE / 'assets'    # images and videos
 
-REDIRECTS = {               # short url -> real path (pages use relative links, so they must live under /web/)
-    '/': '/web/record.html',
-    '/index.html': '/web/record.html',
-    '/record': '/web/record.html',
-    '/training': '/web/training.html',
-}
 LOCK = threading.Lock()
 GAME = {'env': None, 'last': 'right', 'gamemode': 'portal'}
 
@@ -166,11 +160,10 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         url = urlparse(self.path)
-        if url.path in REDIRECTS:
-            self.send_response(302)
-            self.send_header('Location', REDIRECTS[url.path])
-            self.send_header('Content-Length', '0')
-            self.end_headers()
+        if url.path in ('/', '/index.html', '/record'):
+            self.send_file(WEB, 'record.html')
+        elif url.path == '/training':
+            self.send_file(WEB, 'training.html')
         elif url.path.startswith('/web/'):
             self.send_file(WEB, url.path[len('/web/'):])
         elif url.path.startswith('/assets/'):
