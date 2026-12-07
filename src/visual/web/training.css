@@ -1,0 +1,77 @@
+/* training.css - live game viewer only */
+.stage {
+  position: relative; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 14px; padding: 10px; display: flex; justify-content: center;
+}
+.canvas-wrap { position: relative; line-height: 0; }
+canvas { border-radius: 8px; touch-action: none; display: block; }
+.overlay {
+  position: absolute; inset: 0; background: var(--overlay); color: #fff;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10px; text-align: center; line-height: 1.35; border-radius: 8px; padding: 16px;
+}
+.overlay[hidden] { display: none; }
+.overlay h2 { margin: 0; font-size: 1.5rem; }
+.overlay p { margin: 0; max-width: 30ch; opacity: 0.92; }
+button {
+  font: inherit; cursor: pointer; border-radius: 10px; border: 1px solid var(--line);
+  background: var(--panel); color: var(--ink); padding: 8px 16px;
+}
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; font-weight: 600; }
+.field { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; color: var(--ink-soft); }
+.field input, .field select {
+  font: inherit; color: var(--ink); background: var(--page); border: 1px solid var(--line);
+  border-radius: 8px; padding: 7px 9px; width: 100%;
+}
+.field.check { flex-direction: row; align-items: center; gap: 8px; padding-bottom: 9px; }
+.field.check input { width: auto; }
+.status { font-size: 0.85rem; color: var(--ink-soft); flex: 1 1 100%; margin: 0; }
+.status code { font-family: ui-monospace, Menlo, Consolas, monospace; color: var(--ink); }
+option:disabled { color: var(--ink-soft); opacity: 0.5; font-style: italic; }
+
+/* wider page: the board sits on the left, the settings stack down the right, both in one white card */
+.app { max-width: 940px; }
+.play {
+  display: flex; align-items: stretch; gap: 16px; padding: 14px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+}
+.play .stage { flex: 1; min-width: 0; background: none; border: 0; border-radius: 0; padding: 0; align-items: center; }
+.controls {
+  flex: 0 0 220px; display: flex; flex-direction: column; justify-content: space-between; gap: 18px;
+  padding: 6px 4px 6px 20px; border-left: 1px solid var(--line);
+}
+/* the five dropdowns spread evenly down the column instead of bunching at the top */
+.settings { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; gap: 12px; }
+.field label, .field { width: 100%; }
+.dock-actions {
+  display: flex; flex-direction: column; align-items: stretch; gap: 12px;
+  border-top: 1px solid var(--line); padding-top: 16px;
+}
+.dock-actions .field.check { padding-bottom: 0; justify-content: center; }
+.dock-actions .buttons { display: flex; flex-direction: column; gap: 10px; }
+.dock-actions .buttons button { width: 100%; padding: 10px 16px; white-space: nowrap; }
+
+/* scores: a slim card under the game, four cells split by thin dividers */
+.scorebar { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); }
+.stat {
+  padding: 12px 8px; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center;
+}
+.stat + .stat { border-left: 1px solid var(--line); }
+.stat span { font-size: 0.8rem; color: var(--ink-soft); }
+.stat b { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+
+/* narrow screens: board on top, settings underneath */
+@media (max-width: 820px) {
+  .play { flex-direction: column; }
+  .controls { flex: none; padding: 14px 0 0; border-left: 0; border-top: 1px solid var(--line); }
+  .settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+  .dock-actions { flex-direction: row; justify-content: space-between; align-items: center; }
+  .dock-actions .buttons { flex-direction: row; }
+  .dock-actions .buttons button { width: auto; padding: 8px 16px; }
+}
+@media (max-width: 560px) {
+  .stats { grid-template-columns: repeat(2, 1fr); }
+  .stat:nth-child(odd) { border-left: 0; }
+  .stat:nth-child(n+3) { border-top: 1px solid var(--line); }
+}

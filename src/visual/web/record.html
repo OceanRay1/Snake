@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>World record · Snake</title>
+<link rel="stylesheet" href="common.css">
+<link rel="stylesheet" href="record.css">
+
+</head>
+<body>
+<video class="bg-video" autoplay loop muted playsinline>
+  <source src="../assets/train_bg.mp4" type="video/mp4">
+</video>
+<div class="bg-veil"></div>
+<main class="app">
+  <header class="site-header">
+    <div class="title-row">
+      <h2 class="brand">Snaking Ground</h2>
+      <a class="btn primary" href="training.html">See the training &rarr;</a>
+    </div>
+  </header>
+
+  <section class="hero panel">
+    <h1>Bot vs the <em>world record</em></h1>
+    <p class="lede">
+      My portal-mode speedrun bot plays and goes up against the fastest human runs
+      on speedrun.com. Recorded run and comparison to top global times below.
+    </p>
+  </section>
+
+  <section class="stage" aria-label="World record run">
+    <div class="screen" id="screen">
+    </div>
+    <p class="caption" id="caption"></p>
+  </section>
+
+  <section class="panel" aria-label="Run comparison">
+    <div class="scoreboard">
+      <div class="cell win"><span>Bot time</span><b id="bot-time">&ndash;</b></div>
+      <div class="cell"><span>Global record</span><b id="old-time">&ndash;</b></div>
+      <div class="cell"><span>Margin</span><b id="margin">&ndash;</b></div>
+      <div class="cell"><span>Apples</span><b id="apples">&ndash;</b></div>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Previous world record">
+    <h2 class="label">Top 3 runs globally</h2>
+    <p>speedrun.com leaderboard (Portal Mode / 25 Apples / Normal Speed &amp; Size)</p>
+    <img class="strip" id="strip" src="../assets/prev_record.png" alt="Portal mode leaderboard: first place 0m 24s 435ms">
+    <div class="strip-missing" id="strip-missing">Add the leaderboard crop as <code>assets/prev_record.png</code>.</div>
+  </section>
+
+  <section class="notes" aria-label="About this run">
+    <div class="panel">
+      <span class="num">01</span>
+      <h2>The Rules</h2>
+      <p>Portal mode, Normal Size (17&times;15 board), Normal Speed (135 ms per tile), One-Apple spawn.</p>
+    </div>
+    <div class="panel">
+      <span class="num">02</span>
+      <h2>Bot Strategy</h2>
+      <p>A* search over the board accounting for portal jumps as shortcuts. Uses Monte Carlo to abort unlucky runs.</p>
+    </div>
+    <div class="panel">
+      <span class="num">03</span>
+      <h2>Leaderboard Status</h2>
+      <p>Speedrun.com doesn't allow bots, so the run wasn't formally submitted (Video is purely proof-of-concept).</p>
+    </div>
+  </section>
+
+  <footer>Leaderboard data from speedrun.com.</footer>
+</main>
+
+<script src="record.js" defer></script>
+
+</body>
+</html>

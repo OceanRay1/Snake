@@ -11,7 +11,6 @@ import random
 
 from src.speed_run.screen import Recorder
 
-
 #pace tracker - restarts runs that are unlikely to beat t3
 class Pacer:
     def __init__(self, folder='best_runs', keep=3, target=25, min_chance=0.03):
@@ -48,7 +47,7 @@ class Pacer:
             return sorted(self.times)[len(self.times) // 2]
         return 1.3 * self.target * 1.25
 
-    #chance this run finishes under t3, from how long apples usually take
+    #Monte Carlo chance this run finish t3, from how long apples usually take
     def chance(self, apples, t, since_apple, t3, sims=300):
         n = self.target - apples
         if n <= 0:
@@ -91,7 +90,7 @@ class Pacer:
             self.times.append(apple_times[self.target - 1])
         self.save()
 
-    #one line for the terminal so you can see what got loaded
+    #one line for the terminal to see what got loaded
     def describe(self):
         saved = self.saved()
         t3 = self.t3()

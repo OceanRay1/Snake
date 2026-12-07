@@ -1,0 +1,76 @@
+/* common.css - shared look for every page: tokens, background, buttons, header, hero, chips, panels */
+:root {
+  /* Light mode: warm alabaster + sage pop */
+  --page: #f5f3ef; --panel: #ffffff; --ink: #222124; --ink-soft: #6b6870; --line: #e2dfd9;
+  --tile-a: #ebe8e2; --tile-b: #e2dfd8; --snake: #6d9289; --snake-dark: #52736b;
+  --dead: #9c99a1; --dead-dark: #74717a; --food: #d96b52; --leaf: #5e8279;
+  --accent: #6d9289; --accent-ink: #ffffff; --overlay: rgba(24, 23, 26, 0.55);
+  --veil: rgba(245, 243, 239, 0.5);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    /* Dark mode: matte charcoal + sage pop */
+    --page: #141316; --panel: #1b1a1e; --ink: #f4f1de; --ink-soft: #9e9b95; --line: #2c2b30;
+    --tile-a: #242327; --tile-b: #1d1c20; --snake: #84a59d; --snake-dark: #63827a;
+    --dead: #6e6c73; --dead-dark: #4e4d52; --food: #e07a5f; --leaf: #73948c;
+    --accent: #84a59d; --accent-ink: #141316; --overlay: rgba(12, 11, 14, 0.72);
+    --veil: rgba(20, 19, 22, 0.7);
+    color-scheme: dark;
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--page); }
+html, body { min-height: 100%; }
+body {
+  margin: 0; color: var(--ink); background: transparent;
+  font-family: "Trebuchet MS", "Segoe UI", system-ui, -apple-system, sans-serif;
+  display: flex; justify-content: center; padding: 16px;
+}
+/* forest video behind every page, with a tint so panels and text stay readable */
+.bg-video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; pointer-events: none; }
+.bg-veil { position: fixed; inset: 0; background: var(--veil); z-index: 1; pointer-events: none; }
+.app {
+  position: relative; z-index: 2;
+  width: 100%; max-width: 760px; display: flex; flex-direction: column; gap: 14px;
+}
+
+.btn {
+  font: inherit; cursor: pointer; border-radius: 10px; border: 1px solid var(--line);
+  background: var(--panel); color: var(--ink); padding: 8px 16px; text-decoration: none;
+  display: inline-block;
+}
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; font-weight: 600; }
+.btn:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible {
+  outline: 3px solid var(--accent); outline-offset: 2px;
+}
+
+/* header panel: title + nav button, chips underneath */
+.site-header {
+  display: flex; flex-direction: column; gap: 10px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px;
+}
+.title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.brand { margin: 0; font-size: 1.45rem; font-weight: 700; }
+.site-header .btn { font-size: 0.9rem; padding: 7px 14px; }
+
+/* hero text: big title, then the small explanation (a panel so it reads over the video) */
+.hero.panel { padding: 16px 18px; }
+.hero h1 { margin: 0; font-size: clamp(1.9rem, 5vw, 2.8rem); line-height: 1.05; letter-spacing: -0.02em; }
+.hero .lede { margin: 10px 0 0; max-width: 62ch; color: var(--ink-soft); font-size: 1rem; line-height: 1.55; }
+
+.chips { display: flex; gap: 10px; flex-wrap: wrap; }
+.chip {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 999px;
+  padding: 6px 14px; font-size: 0.95rem; display: flex; gap: 8px; align-items: baseline;
+}
+.chip b { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.chip span { color: var(--ink-soft); }
+
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+.panel h2 { margin: 0 0 4px; font-size: 1.25rem; }
+.panel p { margin: 0 0 12px; color: var(--ink-soft); font-size: 0.92rem; line-height: 1.55; max-width: 70ch; }
+footer {
+  align-self: flex-start; color: var(--ink-soft); font-size: 0.8rem; padding: 5px 12px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 999px;
+}

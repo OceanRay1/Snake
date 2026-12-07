@@ -71,8 +71,7 @@ def direction_to(a, b):
 
 def astar_portal_agent(env, tail_margin=0, safe_exit=False, allow_reverse=True):
     #tail_margin=1 = never step into a cell the tail is only just leaving (safer when the state comes from a screen)
-    #safe_exit=True = prefer fruits whose exit is safe even if the snake just keeps going straight for one tick
-    #               (use when there is input lag, e.g. playing a real website)
+    #safe_exit= pref fruits whose exit is safe even if the snake just keeps going straight for one tick
     #allow_reverse=False = never plan the 180 that is legal right after a portal (a late key would turn into a crash)
     snake = env.gamesnake
     head = snake.head
@@ -84,7 +83,7 @@ def astar_portal_agent(env, tail_margin=0, safe_exit=False, allow_reverse=True):
     def first_ok(direction):
         return (free_turn and allow_reverse) or direction != OPPOSITES.get(cur_dir)
 
-    #1) paths to each fruit, safest/shortest first
+    #1 paths to each fruit (safest/shortest first)
     options = []
     for goal, twin in env.fruits.items():
         path = search(env, head, goal, twin, body_idx, first_ok, tail_margin)
@@ -114,7 +113,7 @@ def astar_portal_agent(env, tail_margin=0, safe_exit=False, allow_reverse=True):
     if move:
         return move
 
-    #2) no safe path to a fruit: take the move that keeps the most room
+    #2 no safe path to a fruit (take the move that keeps the most room)
     best, best_key = None, None
     blocked = set(body) if tail_margin else set(body[1:])      #tail is about to move away
     for direction, (dx, dy) in DIRECTIONS.items():

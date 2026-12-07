@@ -14,7 +14,6 @@ NEW_HEAD_MIN = 6  #blue samples to say head entered cell (snout alone only gives
 SNAKE_MIN = 3  #blue samples = snake cell (tail end is faint)
 FRUIT_MIN = 2  #fruit colored samples = fruit
 
-
 #pixel -> snake | bg | fruit | other (tune if --calibrate reads wrong)
 def classify(px):
     r, g, b = px[0], px[1], px[2]
