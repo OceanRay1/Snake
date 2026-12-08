@@ -7,7 +7,7 @@
 
 /* .stage is measured by training.js (fit()): keep its padding at 11px to match the "- 22" in that function */
 .stage {
-  position: relative; display: flex; align-items: center; justify-content: center;
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
   min-height: 340px; padding: 11px; border-radius: 24px; background: var(--vitrine);
   box-shadow: 0 34px 60px -34px rgba(0, 0, 0, 0.55);
 }
@@ -30,15 +30,15 @@ canvas { display: block; border-radius: 10px; touch-action: none; }
 
 /* settings column */
 .controls {
-  display: flex; flex-direction: column; justify-content: space-between; gap: 26px;
-  padding: 24px 24px 22px; border: 1px solid var(--line); border-radius: 24px; background: var(--glass);
+  display: flex; flex-direction: column; justify-content: space-between; gap: 18px;
+  padding: 20px 22px 20px; border: 1px solid var(--line); border-radius: 24px; background: var(--glass);
   -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
 }
-.settings { display: flex; flex-direction: column; gap: 20px; }
+.settings { display: flex; flex-direction: column; gap: 12px; }
 
 .field { display: flex; flex-direction: column; gap: 2px; font-size: 0.82rem; color: var(--ink-soft); }
 .field select, .field input[type="number"] {
-  width: 100%; margin: 0; padding: 7px 24px 7px 0; border: 0; border-bottom: 1px solid var(--line-strong); border-radius: 0;
+  width: 100%; margin: 0; padding: 5px 24px 5px 0; border: 0; border-bottom: 1px solid var(--line-strong); border-radius: 0;
   background-color: transparent; color: var(--ink); font: 500 1.02rem/1.3 var(--sans);
   -webkit-appearance: none; appearance: none; transition: border-color 0.15s;
 }
@@ -54,9 +54,9 @@ canvas { display: block; border-radius: 10px; touch-action: none; }
 option { background: var(--glass-solid); color: var(--ink); }
 option:disabled { color: var(--ink-soft); font-style: italic; }
 
-.dock-actions { display: flex; flex-direction: column; gap: 16px; padding-top: 20px; border-top: 1px solid var(--line); }
-.dock-actions .buttons { display: flex; flex-direction: column; gap: 10px; }
-.dock-actions .btn { width: 100%; white-space: nowrap; }
+.dock-actions { display: flex; flex-direction: column; gap: 12px; padding-top: 16px; border-top: 1px solid var(--line); }
+.dock-actions .buttons { display: flex; flex-direction: row; gap: 8px; }
+.dock-actions .btn { flex: 1; width: auto; padding: 11px 10px; white-space: nowrap; }
 
 /* auto-restart as a switch */
 .field.check {
@@ -87,6 +87,30 @@ option:disabled { color: var(--ink-soft); font-style: italic; }
   font: 300 clamp(2.1rem, 4.2vw, 3rem)/1 var(--sans); letter-spacing: -0.035em; font-variant-numeric: tabular-nums;
 }
 
+/* odds readout above the board, inside the display case: same width as the board (set in fit()).
+   everything is nowrap so the strip keeps one fixed height and the board never jumps */
+.runhud {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 22px; align-items: center;
+  width: 100%; padding: 2px 0 16px; color: var(--vitrine-ink);
+}
+.rh-head { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; min-width: 0; font-size: 0.86rem; color: var(--vitrine-soft); }
+.rh-head > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rh-flag { flex: none; color: #f0937c; white-space: nowrap; }
+.rh-value { min-width: 3.4ch; white-space: nowrap; font: 300 clamp(2.4rem, 4.4vw, 3.3rem)/1 var(--sans); letter-spacing: -0.035em; font-variant-numeric: tabular-nums; transition: color 0.2s; }
+.runhud.low .rh-value { color: #f0937c; }
+.rh-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 16px; margin: 0; }
+.rh-stats > div { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.rh-stats dt, .rh-stats dd { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rh-stats dt { font-size: 0.74rem; color: var(--vitrine-soft); }
+.rh-stats dd { margin: 0; font-size: 1.05rem; font-weight: 450; line-height: 1.3; }
+.rh-stats dd.sub { font-size: 0.78rem; font-weight: 400; color: var(--vitrine-soft); line-height: 1.3; }
+/* one segment per apple, across the full width; the last one is the finish */
+.apple-tiles { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(25, minmax(0, 1fr)); gap: 3px; margin-top: 2px; }
+.apple-tiles i { height: 6px; border-radius: 3px; background: rgba(233, 240, 234, 0.16); transition: background-color 0.2s; }
+.apple-tiles i.on { background: var(--snake); }
+.apple-tiles i:last-child { box-shadow: 0 0 0 1.5px var(--vitrine-soft) inset; }
+.run-note { margin: 0; padding: 12px 28px 16px; border-top: 1px solid var(--line); font-size: 0.84rem; line-height: 1.5; color: var(--ink-soft); }
+
 /* narrow screens: board on top, settings underneath */
 @media (max-width: 880px) {
   .play { grid-template-columns: minmax(0, 1fr); }
@@ -96,11 +120,14 @@ option:disabled { color: var(--ink-soft); font-style: italic; }
   .dock-actions .btn { width: auto; }
 }
 @media (max-width: 560px) {
+  .runhud { grid-template-columns: minmax(0, 1fr); }
+  .rh-stats { gap: 0 10px; }
   .field select, .field input[type="number"] { font-size: 0.95rem; text-overflow: ellipsis; }
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stat { padding: 16px 20px 18px; }
   .stat:nth-child(odd) { border-left: 0; }
   .stat:nth-child(n + 3) { border-top: 1px solid var(--line); }
+  .run-note { padding-inline: 20px; }
   .dock-actions .buttons { width: 100%; }
   .dock-actions .btn { flex: 1; }
 }

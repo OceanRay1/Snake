@@ -24,6 +24,18 @@ from src.algo.astar import astar_agent
 from src.algo.hamiltonian import hamiltonian_agent
 from src.algo.portal_astar import astar_portal_agent
 
+#the speed-run bot's own pieces: its agent and the Monte Carlo pace maths. optional, training still runs without them
+try:
+    from src.speed_run.bot import Bot as SpeedRunBot
+except Exception as exc:
+    SpeedRunBot = None
+    print(f'[training] src/speed_run/bot.py not loaded ({exc!r}): A* uses the same settings but is not linked to the bot')
+try:
+    from src.speed_run.pacer import Pacer
+except Exception as exc:
+    Pacer = None
+    print(f'[training] src/speed_run/pacer.py not loaded ({exc!r}): the chance readout is off (it needs pillow: pip install pillow)')
+
 AGENTS = {
     'Safe random': safe_random_agent,
     'DFS': dfs_agent,
@@ -33,9 +45,21 @@ AGENTS = {
     'Hamiltonian': hamiltonian_agent
 }
 
-#agents that can play portal mode - empty for now, add them here as you build them
+#the agent the speed-run bot really plays with (bot.py builds it in Bot.__init__ and never touches the screen to do so).
+#if bot.py can't be imported, fall back to the same settings by hand
+def speedrun_agent():
+    if SpeedRunBot is not None:
+        try:
+            agent = SpeedRunBot(None, 15, 17).agent
+            print('[training] portal A* = the speed-run bot\'s agent (src/speed_run/bot.py)')
+            return agent
+        except Exception as exc:
+            print(f'[training] could not read the bot\'s agent ({exc!r}), using its default settings instead')
+    return lambda env: astar_portal_agent(env, tail_margin=1, safe_exit=True, allow_reverse=False)
+
+#agents that can play portal mode - add more here as you build them
 PORTAL_AGENTS = {
-    'A*': astar_portal_agent,
+    'A*': speedrun_agent(),
 }
 
 def agents_for(gamemode):
@@ -54,10 +78,112 @@ WEB = HERE / 'web'          # html / css / js
 ASSETS = HERE / 'assets'    # images and videos
 
 LOCK = threading.Lock()
-GAME = {'env': None, 'last': 'right', 'gamemode': 'portal'}
+GAME = {'env': None, 'last': 'right', 'gamemode': 'portal', 'run': None}
+
+#---------- speed-run odds (portal + agent): the chance that this run reaches 25 apples under the target ----------
+GOAL = 25                  #apples to race to, same as the speed-run bot's --target
+BASE_SIZE = 3              #snake length at the start, so apples = size - 3
+TICK = 0.135               #Normal Speed in Google Snake: one tile every 135 ms. pace stats were recorded at this speed,
+                           #so game time = tiles x 0.135 whatever speed the viewer is set to
+MIN_TARGET, MAX_TARGET, DEFAULT_TARGET = 25.0, 40.0, 30.0
+RUN_EVERY = 3              #recompute the chance every 3 tiles (~0.4 s of game time, the bot re-checks every 0.4 s)
+SIMS = 1000                #Monte Carlo runs per estimate (pacer default is 300, more = steadier number)
+MIN_CHANCE = 0.03          #run.py --min-chance default: below this (after 4 apples) the bot restarts the run
+STATS_DIR = HERE.parent / 'speed_run' / 'best_runs'   #same folder run.py saves stats.json in
+
+PACER = None
+POOL_N, POOL_AVG = 0, None
 
 
-def new_game(size, gamemode='portal', map_name='standard'):
+#(re)load the bot's pace stats. done at every new game, so runs the bot finishes meanwhile are picked up without a restart.
+#only reads: training never writes stats.json
+def load_pacer():
+    global PACER, POOL_N, POOL_AVG
+    if Pacer is None:
+        return
+    try:
+        PACER = Pacer(str(STATS_DIR), keep=3, target=GOAL, min_chance=MIN_CHANCE)
+        pool = PACER.durs[-600:]
+        POOL_N = len(pool)
+        POOL_AVG = sum(pool) / len(pool) if pool else None
+    except Exception as exc:
+        PACER = None
+        print(f'[training] could not load pace stats from {STATS_DIR}: {exc!r}')
+
+
+def clamp_target(value):
+    try:
+        v = float(value)
+    except (TypeError, ValueError):
+        v = DEFAULT_TARGET
+    return round(max(MIN_TARGET, min(MAX_TARGET, v)), 1)
+
+
+def fresh_run(target):
+    return {'target': clamp_target(target), 'apple_steps': [], 'done': False, 'finish': None, 'beat': None,
+            'chance': None, 'at_step': -99, 'at_apples': -1, 'at_target': None}
+
+
+#note the tile count each time an apple is eaten; the 25th apple ends the run
+def track_run(env):
+    run = GAME['run']
+    if run is None or run['done']:
+        return
+    apples = max(0, env.gamesnake.size - BASE_SIZE)
+    while len(run['apple_steps']) < min(apples, GOAL):
+        run['apple_steps'].append(env.count)
+    if apples >= GOAL:
+        run['done'] = True
+        run['finish'] = run['apple_steps'][GOAL - 1] * TICK
+        run['beat'] = run['finish'] < run['target']
+
+
+def run_snapshot(env):
+    run = GAME['run']
+    if run is None:
+        return None
+    apples = max(0, env.gamesnake.size - BASE_SIZE)
+    steps = env.count
+    t = steps * TICK
+    since = (steps - (run['apple_steps'][-1] if run['apple_steps'] else 0)) * TICK
+    target = run['target']
+    left = max(0, GOAL - apples)
+    if run['done']:
+        chance = 1.0 if run['beat'] else 0.0
+    elif PACER is None:
+        chance = None
+    else:
+        stale = (run['chance'] is None or apples != run['at_apples'] or target != run['at_target']
+                 or steps - run['at_step'] >= RUN_EVERY)
+        if stale:   #Pacer.chance(apples, time so far, time since the last apple, time to beat)
+            run['chance'] = PACER.chance(apples, t, since, target, sims=SIMS)
+            run['at_step'], run['at_apples'], run['at_target'] = steps, apples, target
+        chance = run['chance']
+    return {
+        'goal': GOAL, 'target': target, 'apples': apples, 'left': left,
+        'time': t, 'since': since, 'tick': TICK,
+        'need': (target - t) / left if left and target > t else None,   #seconds per apple needed from here
+        'avg': POOL_AVG, 'samples': POOL_N, 'sims': SIMS,
+        'chance': chance, 'floor': MIN_CHANCE,
+        'dump': bool(chance is not None and not run['done'] and 4 <= apples < GOAL and chance < MIN_CHANCE),
+        'done': run['done'], 'beat': run['beat'], 'finish': run['finish'],
+        'error': None if PACER is not None else 'chance needs src/speed_run/pacer.py (and pillow) to load',
+    }
+
+
+#the target can change while a run is going: the odds update on the spot, nothing restarts
+def set_target(value):
+    run, env = GAME['run'], GAME['env']
+    if run is None or env is None:
+        return {'run': None}
+    run['target'] = clamp_target(value)
+    run['at_target'] = None
+    if run['done']:
+        run['beat'] = run['finish'] < run['target']
+    return {'run': run_snapshot(env)}
+
+
+def new_game(size, gamemode='portal', map_name='standard', target=None):
     if gamemode == 'portal':
         rows, cols = PORTAL_MAPS.get(map_name, PORTAL_MAPS['standard'])   # the three real game sizes
         env = PortalEnv(rows=rows, cols=cols)
@@ -70,6 +196,8 @@ def new_game(size, gamemode='portal', map_name='standard'):
     GAME['env'] = env
     GAME['last'] = getattr(env.gamesnake, 'direction', None) or 'right'
     GAME['gamemode'] = gamemode
+    load_pacer()
+    GAME['run'] = fresh_run(target) if (gamemode == 'portal' and target is not None) else None
     return snapshot()
 
 
@@ -108,6 +236,7 @@ def snapshot():
         'cause': cause,
         'last': GAME['last'],
         'gamemode': GAME['gamemode'],
+        'run': run_snapshot(env),
     }
 
 
@@ -127,6 +256,7 @@ def do_step(mode, agent_name, action):
         env.step(action)
         # the env may have ignored an illegal 180, so report the direction it really moved
         GAME['last'] = getattr(env.gamesnake, 'direction', None) or action
+        track_run(env)
     return snapshot()
 
 
@@ -182,7 +312,10 @@ class Handler(BaseHTTPRequestHandler):
                 if self.path == '/api/new':
                     self.send_json(new_game(body.get('size', 12),
                                             body.get('gamemode', 'portal'),
-                                            body.get('map', 'standard')))
+                                            body.get('map', 'standard'),
+                                            body.get('target')))
+                elif self.path == '/api/target':
+                    self.send_json(set_target(body.get('target')))
                 elif self.path == '/api/step':
                     self.send_json(do_step(body.get('mode', 'agent'),
                                            body.get('agent'), body.get('action')))
@@ -194,6 +327,10 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
+    load_pacer()
+    if PACER is not None:
+        print(f'[training] pace stats: {POOL_N} apple times from {STATS_DIR / "stats.json"}' if POOL_N
+              else f'[training] no stats.json in {STATS_DIR}: odds use the bot\'s default pace guess until it has run')
     env_port = os.environ.get('PORT')
     if env_port:
         host = '0.0.0.0'

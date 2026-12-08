@@ -207,6 +207,3 @@
 @media (prefers-color-scheme: dark) {
   .track .tile.saved, .key.saved { background: color-mix(in srgb, var(--portal) 24%, transparent); }
 }
-
-.source { padding-bottom: clamp(28px, 4vw, 52px); }
-.spec   { padding-bottom: clamp(28px, 4vw, 52px); }

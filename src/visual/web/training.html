@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Training · Snake-Star</title>
+<title>Training · Snaking Ground</title>
 <meta name="description" content="Watch snake agents play live, or take the controls yourself.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath d='M6 27H18V11H27' fill='none' stroke='%236d9289' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='27' cy='11' r='6' fill='%2352736b'/%3E%3Ccircle cx='28.8' cy='9' r='1.8' fill='%23fff'/%3E%3Ccircle cx='28.8' cy='13.2' r='1.8' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -28,7 +28,7 @@
           <circle cx="27" cy="11" r="6" fill="var(--snake-dark)"/>
           <circle cx="28.8" cy="9" r="1.8" fill="#fff"/><circle cx="28.8" cy="13.2" r="1.8" fill="#fff"/>
         </svg>
-        <span>Snake-Star</span>
+        <span>Snaking Ground</span>
       </a>
       <nav class="nav" aria-label="Pages">
         <a href="/">World record</a>
@@ -42,6 +42,19 @@
 
     <section class="play" aria-label="Game">
       <section class="stage" aria-label="Game board">
+        <div class="runhud" id="run-hud" style="display:none">
+          <div class="rh-head">
+            <span id="chance-label" title="Estimated from the speed-run bot's real apple times, using the same maths as the bot">Chance of 25 apples under 30.0 s</span>
+            <span class="rh-flag" id="rh-flag"></span>
+          </div>
+          <b class="rh-value" id="chance">&ndash;</b>
+          <dl class="rh-stats">
+            <div><dt>Apples</dt><dd></dd><dd class="sub"></dd></div>
+            <div><dt>Game time</dt><dd></dd><dd class="sub"></dd></div>
+            <div><dt>Needed per apple</dt><dd></dd><dd class="sub"></dd></div>
+          </dl>
+          <div class="apple-tiles" id="run-tiles" aria-hidden="true"></div>
+        </div>
         <div class="canvas-wrap">
           <canvas id="board" aria-label="Snake board"></canvas>
           <div class="overlay" id="overlay">
@@ -56,7 +69,7 @@
         <div class="settings">
           <label class="field">Game mode
             <select id="gamemode">
-              <option value="portal" selected>Portal</option>
+              <option value="portal" selected>Portal (speed-run)</option>
               <option value="classic">Classic</option>
             </select>
           </label>
@@ -88,6 +101,9 @@
               <option value="12">Training: max</option>
             </select>
           </label>
+          <label class="field" id="target-field">Target for 25 apples (s)
+            <input id="target" type="number" min="25" max="40" step="0.1" value="30">
+          </label>
         </div>
 
         <div class="dock-actions">
@@ -105,8 +121,9 @@
         <div class="stat"><span>Score</span><b id="score">3</b></div>
         <div class="stat"><span>Time</span><b id="timer">0:00.0</b></div>
         <div class="stat"><span>Tiles traveled</span><b id="steps">0</b></div>
-        <div class="stat"><span>Best</span><b id="best">0</b></div>
+        <div class="stat"><span id="best-label">Best</span><b id="best">0</b></div>
       </div>
+      <p class="run-note" id="run-note" style="display:none"></p>
     </section>
   </main>
 </div>
