@@ -3,92 +3,115 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Training · Snake</title>
+<title>Training · Snake-Star</title>
+<meta name="description" content="Watch snake agents play live, or take the controls yourself.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath d='M6 27H18V11H27' fill='none' stroke='%236d9289' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='27' cy='11' r='6' fill='%2352736b'/%3E%3Ccircle cx='28.8' cy='9' r='1.8' fill='%23fff'/%3E%3Ccircle cx='28.8' cy='13.2' r='1.8' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Instrument+Serif:ital@0;1&display=swap">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Instrument+Serif:ital@0;1&display=swap"></noscript>
 <link rel="stylesheet" href="/web/common.css">
 <link rel="stylesheet" href="/web/training.css">
 </head>
 <body>
-<video class="bg-video" autoplay loop muted playsinline>
+<video class="bg-video" autoplay loop muted playsinline aria-hidden="true" tabindex="-1">
   <source src="/assets/train_bg.mp4" type="video/mp4">
 </video>
 <div class="bg-veil"></div>
-<main class="app">
+
+<div class="page">
   <header class="site-header">
-    <div class="title-row">
-      <h1 class="brand">Snaking Ground</h1>
-      <a class="btn primary" href="/">Back to world record</a>
+    <div class="wrap">
+      <a class="brand" href="/" aria-label="Snaking Ground, world record page">
+        <svg viewBox="0 0 36 36" aria-hidden="true">
+          <path d="M6 27H18V11H27" fill="none" stroke="var(--snake)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="27" cy="11" r="6" fill="var(--snake-dark)"/>
+          <circle cx="28.8" cy="9" r="1.8" fill="#fff"/><circle cx="28.8" cy="13.2" r="1.8" fill="#fff"/>
+        </svg>
+        <span>Snake-Star</span>
+      </a>
+      <nav class="nav" aria-label="Pages">
+        <a href="/">World record</a>
+        <a href="/training" aria-current="page">Training</a>
+      </nav>
     </div>
   </header>
 
-  <section class="play" aria-label="Game">
-  <section class="stage" aria-label="Game board">
-    <div class="canvas-wrap">
-      <canvas id="board" aria-label="Snake board"></canvas>
-      <div class="overlay" id="overlay">
-        <h2 id="ov-title">Loading…</h2>
-        <p id="ov-text"></p>
-        <button class="primary" id="ov-btn">Start</button>
+  <main class="wrap workbench">
+    <h1 class="sr-only">Training</h1>
+
+    <section class="play" aria-label="Game">
+      <section class="stage" aria-label="Game board">
+        <div class="canvas-wrap">
+          <canvas id="board" aria-label="Snake board"></canvas>
+          <div class="overlay" id="overlay">
+            <h2 id="ov-title">Loading…</h2>
+            <p id="ov-text"></p>
+            <button class="btn primary" id="ov-btn">Start</button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="controls" aria-label="Settings">
+        <div class="settings">
+          <label class="field">Game mode
+            <select id="gamemode">
+              <option value="portal" selected>Portal</option>
+              <option value="classic">Classic</option>
+            </select>
+          </label>
+          <label class="field" id="map-field">Map
+            <select id="map">
+              <option value="standard" selected>Standard (17×15)</option>
+              <option value="small">Small (10×9)</option>
+              <option value="large">Large (24×21)</option>
+            </select>
+          </label>
+          <label class="field">Player
+            <select id="mode">
+              <option value="agent" selected>Agent plays</option>
+              <option value="human">I play</option>
+            </select>
+          </label>
+          <label class="field" id="agent-field">Agent
+            <select id="agent"></select>
+          </label>
+          <label class="field" id="size-field">Grid size
+            <input id="size" type="number" min="3" max="40" value="12">
+          </label>
+          <label class="field">Speed
+            <select id="speed">
+              <option value="179.55">Slow</option>
+              <option value="135" selected>Normal</option>
+              <option value="89.1">Fast</option>
+              <option value="35">Training: very fast</option>
+              <option value="12">Training: max</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="dock-actions">
+          <label class="field check" id="auto-field"><input id="auto" type="checkbox" checked> Auto-restart</label>
+          <div class="buttons">
+            <button id="apply" class="btn primary">New game</button>
+            <button id="pause" class="btn">Pause</button>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="scorebar" aria-label="Scores">
+      <div class="stats">
+        <div class="stat"><span>Score</span><b id="score">3</b></div>
+        <div class="stat"><span>Time</span><b id="timer">0:00.0</b></div>
+        <div class="stat"><span>Tiles traveled</span><b id="steps">0</b></div>
+        <div class="stat"><span>Best</span><b id="best">0</b></div>
       </div>
-    </div>
-  </section>
+    </section>
+  </main>
+</div>
 
-  <aside class="controls" aria-label="Settings">
-    <div class="settings" aria-label="Settings">
-      <label class="field">Gamemode
-        <select id="gamemode">
-          <option value="portal" selected>Portal</option>
-          <option value="classic">Classic</option>
-        </select>
-      </label>
-      <label class="field" id="map-field">Map
-        <select id="map">
-          <option value="standard" selected>Standard (17×15)</option>
-          <option value="small">Small (10×9)</option>
-          <option value="large">Large (24×21)</option>
-        </select>
-      </label>
-      <label class="field">Mode
-        <select id="mode">
-          <option value="agent" selected>Agent plays</option>
-          <option value="human">I play</option>
-        </select>
-      </label>
-      <label class="field" id="agent-field">Agent
-        <select id="agent"></select>
-      </label>
-      <label class="field" id="size-field">Grid size
-        <input id="size" type="number" min="3" max="40" value="12">
-      </label>
-      <label class="field">Speed
-        <select id="speed">
-          <option value="179.55">Slow</option>
-          <option value="135" selected>Normal</option>
-          <option value="89.1">Fast</option>
-          <option value="35">Training: very fast</option>
-          <option value="12">Training: max</option>
-        </select>
-      </label>
-    </div>
-
-    <div class="dock-actions">
-      <label class="field check" id="auto-field"><input id="auto" type="checkbox" checked> Auto-restart</label>
-      <div class="buttons">
-        <button id="apply" class="primary">New game</button>
-        <button id="pause">Pause</button>
-      </div>
-    </div>
-  </aside>
-  </section>
-
-  <section class="scorebar" aria-label="Scores">
-  <div class="stats" aria-label="Scores">
-    <div class="stat"><span>Score</span><b id="score">3</b></div>
-    <div class="stat"><span>Time</span><b id="timer">0:00.0</b></div>
-    <div class="stat"><span>Squares Traveled</span><b id="steps">0</b></div>
-    <div class="stat"><span>Best</span><b id="best">0</b></div>
-  </div>
-  </section>
-</main>
+<script src="/web/common.js" defer></script>
 <script src="/web/training.js" defer></script>
 </body>
 </html>

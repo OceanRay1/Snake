@@ -266,7 +266,7 @@
     const key = list.map(f => f.join(',')).join('|');
     if (fresh && key !== fruitKey) { fruitKey = key; fruitBorn = now; }
     const k = fresh ? Math.min(1, (now - fruitBorn) / 220) : 1;
-    const pop = k < 1 ? 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2) : 1;   // easeOutBack
+    const pop = k < 1 ? Math.max(0, 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2)) : 1;   // easeOutBack (clamped: at k=0 float error made the radius -4e-15 and arc() threw)
 
     const isPortal = st.gamemode === 'portal';
     const col = isPortal ? PAIR[pairIdx % PAIR.length] : C['food'];
