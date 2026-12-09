@@ -1,19 +1,19 @@
 (function () {
   'use strict';
 
-  /* ---- edit the run here; everything on the page is derived from this ---- */
+  /* WR run stats */
   const RECORD = {
     botMs: 22680,                       // bot time in ms
     tickMs: 135,                        // one tile = 135 ms at Normal Speed
     apples: 25,
-    caption: 'Standard Puddling Mod shows when 25 apples hit (under 25 @ top-middle of screen)',
+    caption: 'Standard Puddling Mod shows exactly when 25 apples hit (right under 25 at the top-middle of screen)',
     video: '/assets/wr_run.mp4',
-    board: [                            // top 3 on speedrun.com, best first
+    board: [                            // speedrun.com t3
       { name: 'SpaceDoge',  ms: 24435 },
       { name: 'moterstorm', ms: 24705 },
       { name: 'DAIH',       ms: 25380 },
     ],
-    axisStart: 160,                     // the tile ruler starts here (first 160 tiles are off the left edge)
+    axisStart: 160,                     
     axisTiles: 30,
   };
 
@@ -26,7 +26,7 @@
   const botTiles = tilesOf(RECORD.botMs), recTiles = tilesOf(record.ms);
   const saved = recTiles - botTiles;
 
-  /* ---- numbers ---- */
+  /* numbers */
   $('bot-time').textContent = secs(RECORD.botMs);
   $('old-time').textContent = secs(record.ms) + ' s';
   $('margin').textContent = secs(record.ms - RECORD.botMs) + ' s faster';
@@ -42,7 +42,7 @@
   $('scale-note').textContent =
     `Each square is one tile, ${RECORD.tickMs} ms of game time. The scale starts at tile ${RECORD.axisStart}, so every run's first ${RECORD.axisStart} tiles sit off the left edge.`;
 
-  /* ---- lanes: one row per run, counted in tiles ---- */
+  /* lanes: one row per run, counted in tiles */
   const a = RECORD.axisStart, n = RECORD.axisTiles;
   const runners = [{ name: 'Bot', ms: RECORD.botMs, kind: 'bot' }]
     .concat(RECORD.board.map(r => ({ name: r.name, ms: r.ms, kind: 'other' })));
@@ -94,7 +94,7 @@
     lanes.classList.add('run');
   }
 
-  /* ---- video: custom controls so the crop never clips the native bar ---- */
+  /* video: custom controls so the crop never clips the native bar */
   const v = $('run-video'), screen = $('screen'), hit = $('screen-hit');
   const playBtn = $('play'), seek = $('seek'), ptime = $('ptime'), missing = $('missing'), player = $('player');
   const clock = s => {
@@ -135,7 +135,7 @@
   });
   v.src = RECORD.video + '#t=0.001';      // the fragment makes browsers show the first frame as a poster
 
-  /* ---- leaderboard screenshot fallback ---- */
+  /* leaderboard screenshot fallback */
   $('strip').addEventListener('error', () => {
     $('strip').style.display = 'none';
     $('strip-missing').style.display = 'block';

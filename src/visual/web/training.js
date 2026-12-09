@@ -261,7 +261,7 @@
       setItem(1, 'Target', `${r.target.toFixed(1)} s`, `for ${r.goal} apples`);
       setItem(2, 'This session', `${hits} of ${runs}`, 'runs under target');
     } else {
-      put(R.head, `Chance of ${r.goal} apples under ${r.target.toFixed(1)} s`);
+      put(R.head, `Inside the bot's brain: Chance of ${r.goal} apples under ${r.target.toFixed(1)} s`);
       put(R.value, pctText(r.chance));
       setItem(0, 'Apples', `${r.apples} of ${r.goal}`, r.left ? `${r.left} to go` : 'done');
       setItem(1, 'Game time', `${r.time.toFixed(1)} s`, r.target > r.time ? `${(r.target - r.time).toFixed(1)} s left` : 'target passed');
