@@ -290,7 +290,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         url = urlparse(self.path)
-        if url.path in ('/', '/index.html', '/record'):
+        if url.path in ('/health', '/ping'):
+            self.send(200, 'ok', 'text/plain; charset=utf-8')
+        elif url.path in ('/', '/index.html', '/record'):
             self.send_file(WEB, 'record.html')
         elif url.path == '/training':
             self.send_file(WEB, 'training.html')
