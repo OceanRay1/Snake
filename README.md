@@ -68,6 +68,13 @@ python src/visual/server.py               # opens http://127.0.0.1:8000
 | `--keep 3` | how many fastest runs to save |
 | `--once` | one game, then stop |
 
+```bash
+python scripts/snapshot_stats.py          # best_runs/stats.json -> src/visual/web/data/stats.json
+git add src/visual/web/data/stats.json && git commit -m "pace stats" && git push   # host rebuilds
+```
+
+**Parity check** (needs Node): `python src/test/static_parity.py` plays the same seeded games through `server.py` and `engine.js` and compares every snapshot, odds included.
+
 ## Architecture
 
 ```
@@ -76,8 +83,10 @@ src/
 │   └── best_runs/   fastest runs (mp4) and pace stats
 ├── algo/        search agents (BFS, DFS, A*, greedy, Hamiltonian) and portal A
 ├── game/        snake and portal-mode environments
-├── visual/      website and live training server
-└── test/        testing for old search agents in regular mode
+├── visual/      website, live training server, and engine.js (its in-browser port)
+└── test/        testing for old search agents, and the static parity check
+scripts/         static build (dist/) and the stats snapshot
+vercel.json      static deploy settings
 ```
 
 <sub>Leaderboard data from [speedrun.com](https://www.speedrun.com/).</sub>

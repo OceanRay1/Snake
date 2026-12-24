@@ -50,10 +50,50 @@
     if (txt !== timerText) { timerText = txt; $('timer').textContent = txt; }
   }
 
+  /* ---------- backend: server.py over HTTP, or engine.js right here in the page (static hosting) ----------
+     the static build adds <meta name="snake-backend" content="static">; ?engine=static / ?engine=server overrides it,
+     so `python src/visual/server.py` + /training?engine=static runs the browser engine against the local server's files */
+  const BACKEND = (() => {
+    const q = new URLSearchParams(location.search).get('engine');
+    const meta = document.querySelector('meta[name="snake-backend"]');
+    const want = q || (meta && meta.content) || 'server';
+    return want === 'static' && window.SnakeEngine ? 'static' : 'server';
+  })();
+  const STATS_URLS = (() => {
+    const p = location.pathname;
+    const base = p.endsWith('/training/') ? p.slice(0, -'training/'.length)
+               : p.endsWith('/training')  ? p.slice(0, -'training'.length) + '/'
+               : p.slice(0, p.lastIndexOf('/') + 1);
+    const urls = [`${base}web/data/stats.json`];
+    if (!urls.includes('/web/data/stats.json')) urls.push('/web/data/stats.json');
+    if (!urls.includes('data/stats.json')) urls.push('data/stats.json');
+    return urls;
+  })();
+  let engine = null, statsMeta = null;
+  // server.py re-reads stats.json at every new game; the static page re-fetches the snapshot (a cheap 304 when unchanged)
+  async function loadStats() {
+    for (const url of STATS_URLS) {
+      try {
+        const r = await fetch(url, { cache: 'no-cache' });
+        if (!r.ok) continue;
+        const d = await r.json();
+        if (!Array.isArray(d.durs)) continue;
+        statsMeta = d.meta || null;
+        return d;
+      } catch (e) {}
+    }
+    return null;
+  }
+  async function staticEngine() {
+    if (!engine) engine = window.SnakeEngine.createEngine({ stats: await loadStats() });
+    return engine;
+  }
+
   // each gamemode has its own agent list (portal has none yet, so the dropdown stays blank)
   async function loadAgents() {
-    const r = await fetch('/api/agents?mode=' + gamemodeSel.value);
-    const d = await r.json();
+    const d = BACKEND === 'static'
+      ? (await staticEngine()).agents(gamemodeSel.value)
+      : await (await fetch('/api/agents?mode=' + gamemodeSel.value)).json();
     agentsAvailable = d.agents.length > 0;
     const chosen = agentSel.value;               // rebuilding the list used to reset this to the first agent
     const LOCKED = ['Hamiltonian'];              // shown greyed out, can't be picked
@@ -104,6 +144,12 @@
   }
 
   async function api(path, body) {
+    if (BACKEND === 'static') {
+      const e = await staticEngine();
+      const call = { '/api/new': e.new, '/api/step': e.step, '/api/target': e.target }[path];
+      if (!call) throw new Error('Not found: ' + path);
+      return call(body || {});
+    }
     const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
     const data = await r.json();
     if (data.error) throw new Error(data.error);
@@ -119,8 +165,9 @@
     sizeIn.value = size;
     try {
       await loadAgents();
+      if (BACKEND === 'static') { const s = await loadStats(); if (s) engine.setStats(s); }
       st = await api('/api/new', { size, gamemode: gamemodeSel.value, map: mapSel.value, target: tracked() ? readTarget() : null });
-    } catch (err) { return showOverlay('Can’t reach snake.py', String(err.message || err), 'Retry', newGame); }
+    } catch (err) { return showOverlay(BACKEND === 'static' ? 'Can’t start the game' : 'Can’t reach snake.py', String(err.message || err), 'Retry', newGame); }
     prev = null; queue = []; last = sentDir = st.last || 'right'; lastArrival = 0; nextAt = 0;
     pauseBtn.textContent = 'Pause';
     fit(); hud();
@@ -166,7 +213,7 @@
       res = await api('/api/step', { mode: modeSel.value, agent: agentSel.value, action });
     } catch (err) {
       busy = false; phase = 'over'; stopClock();
-      return showOverlay('Error in snake.py', String(err.message || err), 'New game', newGame);
+      return showOverlay(BACKEND === 'static' ? 'Error in the game engine' : 'Error in snake.py', String(err.message || err), 'New game', newGame);
     }
     busy = false;
     if (myGen !== gen) return;               // a new game started meanwhile
@@ -231,7 +278,7 @@
     if (!human() && autoIn.checked) { const g = gen; setTimeout(() => { if (g === gen && phase === 'over') restartKeepStats(); }, 1500); }
   }
 
-  /* ---------- run odds: the numbers come from src/speed_run/pacer.py via the server ---------- */
+  /* ---------- run odds: the numbers come from src/speed_run/pacer.py (via server.py, or its port in engine.js) ---------- */
   const R = {
     stat: $('run-hud'), head: $('chance-label'), flag: $('rh-flag'), value: $('chance'), tiles: $('run-tiles'), note: $('run-note'), lit: -1,
     items: [...document.querySelectorAll('.rh-stats > div')].map(d => ({ dt: d.children[0], dd: d.children[1], sub: d.children[2] })),
@@ -261,7 +308,7 @@
       setItem(1, 'Target', `${r.target.toFixed(1)} s`, `for ${r.goal} apples`);
       setItem(2, 'This session', `${hits} of ${runs}`, 'runs under target');
     } else {
-      put(R.head, `Inside the bot's brain: Chance of ${r.goal} apples under ${r.target.toFixed(1)} s`);
+      put(R.head, `Chance of ${r.goal} apples under ${r.target.toFixed(1)} s`);
       put(R.value, pctText(r.chance));
       setItem(0, 'Apples', `${r.apples} of ${r.goal}`, r.left ? `${r.left} to go` : 'done');
       setItem(1, 'Game time', `${r.time.toFixed(1)} s`, r.target > r.time ? `${(r.target - r.time).toFixed(1)} s left` : 'target passed');
@@ -269,9 +316,10 @@
     }
     put(R.flag, r.dump ? `Under ${Math.round(r.floor * 100)}%: bot would restart` : '');
     R.stat.classList.toggle('low', !!r.dump);
+    const when = statsMeta && statsMeta.published  ;
     put(R.note, tally + (r.error ? `Chance unavailable: ${r.error}.`
       : r.samples ? `Chance estimated with Monte Carlo simulation of ${r.sims} finishes (apples still to come from ${r.samples} recent apple times of the speed-run bot). Game time counts ${Math.round(r.tick * 1000)} ms per tile, whatever speed is selected.`
-      : `No pace stats from the speed-run bot yet, so the chance uses its default guess of about 1.3 s per apple.`));
+      : `No pace stats from the speed-run bot yet, so the chance uses its default guess of about 1.3 s per apple.`) + when);
   }
 
   function togglePause() {

@@ -292,9 +292,9 @@ class Handler(BaseHTTPRequestHandler):
         url = urlparse(self.path)
         if url.path in ('/health', '/ping'):
             self.send(200, 'ok', 'text/plain; charset=utf-8')
-        elif url.path in ('/', '/index.html', '/record'):
+        elif url.path in ('/', '/index.html', '/record', '/record.html'):
             self.send_file(WEB, 'record.html')
-        elif url.path == '/training':
+        elif url.path in ('/training', '/training.html'):   #pages link with relative urls so the static build works too
             self.send_file(WEB, 'training.html')
         elif url.path.startswith('/web/'):
             self.send_file(WEB, url.path[len('/web/'):])

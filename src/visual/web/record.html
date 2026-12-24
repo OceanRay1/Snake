@@ -11,19 +11,19 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Instrument+Serif:ital@0;1&display=swap">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Instrument+Serif:ital@0;1&display=swap"></noscript>
-<link rel="stylesheet" href="/web/common.css">
-<link rel="stylesheet" href="/web/record.css">
+<link rel="stylesheet" href="web/common.css">
+<link rel="stylesheet" href="web/record.css">
 </head>
 <body>
 <video class="bg-video" autoplay loop muted playsinline aria-hidden="true" tabindex="-1">
-  <source src="/assets/train_bg.mp4" type="video/mp4">
+  <source src="assets/train_bg.mp4" type="video/mp4">
 </video>
 <div class="bg-veil"></div>
 
 <div class="page">
   <header class="site-header">
     <div class="wrap">
-      <a class="brand" href="/" aria-label="Snaking Ground, world record page">
+      <a class="brand" href="./" aria-label="Snaking Ground, world record page">
         <svg viewBox="0 0 36 36" aria-hidden="true">
           <path d="M6 27H18V11H27" fill="none" stroke="var(--snake)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
           <circle cx="27" cy="11" r="6" fill="var(--snake-dark)"/>
@@ -32,8 +32,8 @@
         <span>Snake-Star</span>
       </a>
       <nav class="nav" aria-label="Pages">
-        <a href="/" aria-current="page">World record</a>
-        <a href="/training">Training</a>
+        <a href="./" aria-current="page">World record</a>
+        <a href="training">Training</a>
       </nav>
     </div>
   </header>
@@ -48,7 +48,7 @@
         </p>
         <div class="hero-actions">
           <a class="btn primary" href="#run">Watch the run</a>
-          <a class="btn" href="/training">See the training</a>
+          <a class="btn" href="training">See the training</a>
         </div>
       </div>
     </section>
@@ -112,7 +112,7 @@
         <div class="wrap">
           <h3>The leaderboard</h3>
           <figure>
-            <img class="strip" id="strip" src="/assets/prev_record.png" alt="Portal mode leaderboard: first place 0m 24s 435ms">
+            <img class="strip" id="strip" src="assets/prev_record.png" alt="Portal mode leaderboard: first place 0m 24s 435ms">
             <div class="strip-missing" id="strip-missing">Add the leaderboard crop as <code>assets/prev_record.png</code>.</div>
             <figcaption>Top three on <a href="https://www.speedrun.com/snake_game">speedrun.com</a>: Portal Mode, 25 Apples, Normal Speed &amp; Size.</figcaption>
           </figure>
@@ -141,14 +141,14 @@
       <footer class="site-footer">
         <div class="wrap">
           <span>Leaderboard data from <a href="https://www.speedrun.com/snake_game">speedrun.com</a></span>
-          <a href="/training">See the training</a>
+          <a href="training">See the training</a>
         </div>
       </footer>
     </div>
   </main>
 </div>
 
-<script src="/web/common.js" defer></script>
-<script src="/web/record.js" defer></script>
+<script src="web/common.js" defer></script>
+<script src="web/record.js" defer></script>
 </body>
 </html>

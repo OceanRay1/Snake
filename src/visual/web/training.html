@@ -10,19 +10,19 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Instrument+Serif:ital@0;1&display=swap">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Instrument+Serif:ital@0;1&display=swap"></noscript>
-<link rel="stylesheet" href="/web/common.css">
-<link rel="stylesheet" href="/web/training.css">
+<link rel="stylesheet" href="web/common.css">
+<link rel="stylesheet" href="web/training.css">
 </head>
 <body>
 <video class="bg-video" autoplay loop muted playsinline aria-hidden="true" tabindex="-1">
-  <source src="/assets/train_bg.mp4" type="video/mp4">
+  <source src="assets/train_bg.mp4" type="video/mp4">
 </video>
 <div class="bg-veil"></div>
 
 <div class="page">
   <header class="site-header">
     <div class="wrap">
-      <a class="brand" href="/" aria-label="Snaking Ground, world record page">
+      <a class="brand" href="./" aria-label="Snaking Ground, world record page">
         <svg viewBox="0 0 36 36" aria-hidden="true">
           <path d="M6 27H18V11H27" fill="none" stroke="var(--snake)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
           <circle cx="27" cy="11" r="6" fill="var(--snake-dark)"/>
@@ -31,8 +31,8 @@
         <span>Snake-Star</span>
       </a>
       <nav class="nav" aria-label="Pages">
-        <a href="/">World record</a>
-        <a href="/training" aria-current="page">Training</a>
+        <a href="./">World record</a>
+        <a href="training" aria-current="page">Training</a>
       </nav>
     </div>
   </header>
@@ -128,7 +128,8 @@
   </main>
 </div>
 
-<script src="/web/common.js" defer></script>
-<script src="/web/training.js" defer></script>
+<script src="web/common.js" defer></script>
+<script src="web/engine.js" defer></script>
+<script src="web/training.js" defer></script>
 </body>
 </html>

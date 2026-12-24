@@ -7,7 +7,7 @@
     tickMs: 135,                        // one tile = 135 ms at Normal Speed
     apples: 25,
     caption: 'Standard Puddling Mod shows exactly when 25 apples hit (right under 25 at the top-middle of screen)',
-    video: '/assets/wr_run.mp4',
+    video: 'assets/wr_run.mp4',
     board: [                            // speedrun.com t3
       { name: 'SpaceDoge',  ms: 24435 },
       { name: 'moterstorm', ms: 24705 },
