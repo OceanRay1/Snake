@@ -5,7 +5,7 @@
 **A bot that beat Google Snake's portal mode world record in 6 hours: 25 apples in 22.680 s**
 
 
-**[Watch the run](https://snakestar.onrender.com/)** or **[try the live training site](https://snakestar.onrender.com/training)**
+**[Watch the run](https://oceanray1.github.io/Snake/)** or **[try the live training site](https://oceanray1.github.io/Snake/training)**
 
 ![Python](https://img.shields.io/badge/python-3-6d9289)
 ![Best run](https://img.shields.io/badge/best%20run-22.680%20s-52736b)
